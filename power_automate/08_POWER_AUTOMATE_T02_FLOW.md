@@ -10,11 +10,12 @@ You don't need any coding experience. You'll click through menus, copy and paste
 
 Every time someone submits the form, it will:
 
-1. **Read the answers:** the room type, plus each member's name and email.
+1. **Read the answers:** the room type, the group's chosen anonymized name, plus each member's name and email.
 2. **Look for problems** that staff check for today:
    - the number of people doesn't fit the room (for example, 2 people for a triple)
    - a student is already in another group
    - the same email is typed twice in one group
+   - the group name is blank, or another group already used the same name
 3. **Write each member into a spreadsheet**, one row per student, so you have a running record of every group.
 4. **Send the emails:**
    - **No problems found:** each member gets their own confirmation email right away.
@@ -32,12 +33,14 @@ It only points out problems. It never decides whether a group is allowed. That's
 >
 > A triple configuration that includes you has been submitted. The members of this configuration are: Jordan Lee, Sam Patel, Alex Kim.
 >
+> Your group's name: Blue Herons
+>
 > ResLife will review this configuration before it is confirmed. You do not need to do anything right now.
 >
 > *[your sign-off]*
 > *[your name or office name]*
 
-The second paragraph is the T02 wording from the templates file. ResLife still needs to approve it, along with the subject and the "ResLife will review…" line (Open Question G5). You can change the subject and that line in step 2.
+The second and third paragraphs are the T02 wording from the templates file. ResLife still needs to approve it, along with the subject, the group name line, and the "ResLife will review…" line (Open Question G5). You can change the subject and that line in step 2.
 
 ---
 
@@ -71,10 +74,14 @@ If the emails will come from a **shared inbox** (like reslife@), you need permis
 This is where every submission gets recorded.
 
 1. In OneDrive or your team's SharePoint, create a new Excel file called **Configuration submissions 2027-28**.
-2. Open `Configurations_log_table_headers.csv` from this folder, copy its single row, and paste it into row 1 of the spreadsheet. You'll get 10 column titles, starting with **email** and ending with **submitted_by**.
-3. Select those 10 cells, then click **Insert → Table**. Tick **My table has headers** and click **OK**.
+2. Open `Configurations_log_table_headers.csv` from this folder, copy its single row, and paste it into row 1 of the spreadsheet. You'll get 11 column titles, starting with **email** and ending with **submitted_by**.
+3. Select those 11 cells, then click **Insert → Table**. Tick **My table has headers** and click **OK**.
 4. Click inside the table. On the **Table Design** tab, change **Table Name** (top left) to **Configurations**.
 5. Save and close.
+
+*Already made the spreadsheet with 10 columns?* Click in the table, right-click the **room_type** column title, choose **Insert → Table Columns to the Left**, and name the new column **group_name**. Then make the changes marked "group name" in steps 5, 7, 8, 9 and 10 below.
+
+**On the form itself:** add a short-answer question such as *"Choose a name for your group. It will be used instead of your names on any list other students can see, so don't include anyone's real name."* and turn on **Required**.
 
 ---
 
@@ -130,6 +137,8 @@ Add three **Compose** steps, one after another:
 **A. Rename to Configuration ID.** In Inputs, use the lightning bolt to pick **Response Id**. This number matches the "ID" column in the form's own Excel download.
 
 **B. Rename to Room type.** In Inputs, use the lightning bolt to pick your **room type** question.
+
+**B2. Rename to Group name.** In Inputs, use the lightning bolt to pick your **group name** question.
 
 **C. Rename to All members.** In Inputs, paste this:
 
@@ -215,12 +224,23 @@ Inside this box, add two steps:
        `concat(items('Check_each_member')?['name'], ' (', items('Check_each_member')?['email'], ') also in configuration ', join(body('Other_config_ids'), ', '))`
    - Leave the **False** side empty.
 
-**E. Write down any problems found.** Below the "Check each member" box (not inside it), add a **Compose** step and rename it **Notes for staff**. Click **fx** and paste all of this:
+**E. Check whether another group already used this group name.** Below the "Check each member" box (not inside it), add two steps:
+
+1. **List rows present in a table** (Excel Online (Business)). Rename it **List rows with this group name**.
+   - Pick the same spreadsheet and the table **Configurations**.
+   - Open **Advanced parameters** and turn on **Filter Query**. Type `group_name eq ''`, put your cursor between the two quote marks, click **fx**, and paste:
+     `replace(outputs('Group_name'), '''', '''''')`
+2. **Select** step renamed **Same name config ids**. In **From**, click **fx** and paste `body('List_rows_with_this_group_name')?['value']`. Switch **Map** to a single box, click **fx**, and paste `item()?['configuration_id']`
+
+This matches the exact spelling. A name that differs only in capital letters or spacing ("Blue Herons" and "blue herons") can slip past it; the assistant catches those when staff upload the spreadsheet in runbook step P2-03. If the same group submits the form a second time, its own earlier rows will show up here too, which is fine: staff see the flag and approve.
+
+**F. Write down any problems found.** Below those, add a **Compose** step and rename it **Notes for staff**. Click **fx** and paste all of this:
 ```
 trim(concat(
   if(equals(outputs('Expected_size'), outputs('Member_count')), '', concat('Member count ', string(outputs('Member_count')), ' does not match room type "', outputs('Room_type'), '" (expected ', coalesce(string(outputs('Expected_size')), 'unknown'), '). ')),
   if(less(length(union(body('Emails_only'), body('Emails_only'))), length(body('Emails_only'))), 'The same email is listed twice in this configuration. ', ''),
-  if(greater(length(variables('AlreadyInAnother')), 0), concat('Already in another configuration: ', join(variables('AlreadyInAnother'), '; '), '. '), '')
+  if(greater(length(variables('AlreadyInAnother')), 0), concat('Already in another configuration: ', join(variables('AlreadyInAnother'), '; '), '. '), ''),
+  if(equals(outputs('Group_name'), ''), 'No group name was given. ', if(greater(length(body('List_rows_with_this_group_name')?['value']), 0), concat('Group name "', outputs('Group_name'), '" is already used by configuration ', join(union(body('Same_name_config_ids'), body('Same_name_config_ids')), ', '), '. '), ''))
 ))
 ```
 If everything looks fine, this comes out blank. If not, it holds a short note like *"Member count 2 does not match room type "triple" (expected 3)."*
@@ -237,6 +257,7 @@ Inside it, add **Add a row into a table** (Excel Online (Business)). Pick the sa
 | last_name | **fx**: `items('Log_each_member')?['last_name']` |
 | student_id | leave empty |
 | configuration_id | **fx**: `outputs('Configuration_ID')` |
+| group_name | **fx**: `outputs('Group_name')` |
 | room_type | **fx**: `outputs('Room_type')` |
 | member_names | **fx**: `outputs('Member_names')` |
 | notes_for_staff | **fx**: `outputs('Notes_for_staff')` |
@@ -255,6 +276,7 @@ In the **True** side, add:
    - **Title:** type `Configuration ` and then use **fx** to insert `outputs('Configuration_ID')`, then type ` needs review before students are emailed`
    - **Assigned to:** **fx**: `outputs('Settings')?['STAFF_REVIEWER']`
    - **Details:** type the labels and insert each answer with **fx**:
+     - `Group name:` then `outputs('Group_name')`
      - `Room type:` then `outputs('Room_type')`
      - `Members:` then `outputs('Member_names')`
      - `Problems found:` then `outputs('Notes_for_staff')`
@@ -280,6 +302,7 @@ Inside it, add **Send an email from a shared mailbox (V2)** (Office 365 Outlook)
 ```html
 <p>Hi @{items('Email_each_member')?['first_name']},</p>
 <p>A @{outputs('Room_type')} configuration that includes you has been submitted. The members of this configuration are: @{outputs('Member_names')}.</p>
+<p>Your group's name: @{outputs('Group_name')}</p>
 <p>@{outputs('Settings')?['NEXT_STEP_TEXT']}</p>
 <p>@{outputs('Settings')?['SIGNOFF']}<br>@{outputs('Settings')?['SENDER_NAME']}</p>
 ```
@@ -299,6 +322,7 @@ Click **Save** (top right).
    - **Test 1:** a double with 2 people. You should get 2 emails, and 2 new spreadsheet rows with nothing in notes_for_staff.
    - **Test 2:** a triple with only 2 people. You should get an Approve/Reject message saying the count doesn't match.
    - **Test 3:** a double that includes someone from Test 1. You should get an Approve/Reject message saying they're already in another group.
+   - **Test 4:** a new double (fresh emails, for example with +test4 added before the @ if your mail system allows it) that reuses the group name from Test 1. You should get an Approve/Reject message saying the group name is already used.
 3. To see what happened, go to **My flows** and click the flow. The **Run history** list shows each run. A green tick means it worked. A red X means a step failed: click it to see which step, and check that step's name and pasted text against this guide.
 4. Delete the test rows from the spreadsheet, put the real addresses back in **Settings**, and save.
 
@@ -306,10 +330,10 @@ Click **Save** (top right).
 
 ## Good to know
 
-- **It flags problems but doesn't decide them.** Rules for groups of the wrong size, and for students in two groups, haven't been settled yet (Open Questions 2.7 and 2.8).
+- **It flags problems but doesn't decide them.** Rules for groups of the wrong size, and for students in two groups, haven't been settled yet (Open Questions 2.7 and 2.8). Rules for group names (must they be unique, what counts as acceptable, what happens if one isn't) are Open Question E12. The flow does not judge whether a name is appropriate; staff do.
 - **Rare miss:** if two groups that share a student submit within a few seconds of each other, the "already in another group" check can miss it. The check staff do when registration closes (runbook step P2-04) will still catch it.
 - **Approval time limit:** an Approve/Reject message expires after 30 days. If nobody answers by then, no email is sent, and staff can email that group themselves.
-- **Privacy:** the email only includes the room type and the members' names. Nothing about accommodations, exemptions or study abroad.
+- **Privacy:** the email only includes the room type, the group name and the members' names, and it only goes to the group's own members. Nothing about accommodations, exemptions or study abroad.
 - **For the Decisions Log:**
   - Done (D-007): every member gets the confirmation, and the email is sent automatically, with staff approval when there's a problem.
   - Fill in the sender name, sign-off and reply address (G2), and approve the subject line and the "ResLife will review…" line (G5).

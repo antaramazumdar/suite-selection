@@ -13,10 +13,13 @@ The assistant treats a blank cell as unknown and will stop and ask.
 | D-003 | The assistant never sends emails; it drafts emails and produces mail-merge spreadsheets for staff to send. | ResLife | 2026-12-01 |
 | D-004 | Exceptions are decided by the Director of Residence Life. | ResLife | 2026-12-01 |
 | D-005 | Systems and file formats: to be decided later (OPEN-G1). | ResLife | 2026-12-01 |
-| D-006 | Final 2027–2028 room selection dates (spring 2027) confirmed as shown in Section 2: priority date Mon Mar 15; all registration closes Thu Mar 25, 3:00 PM; random draw order generated Mar 26 – Apr 2; selection start times announced Mon Apr 5; proxy form closes Tue Apr 6, 1:00 PM; Selection Day Wed Apr 7. All 2027. | Antara (ResLife) | 2026-12-13 |
-| D-007 | The "configuration submitted" email (T02) is sent automatically this cycle by the Power Automate flow (power_automate/08_POWER_AUTOMATE_T02_FLOW.md). Every member gets their own email. If the flow flags a problem, a staff member must approve before emails go out. The assistant itself still never sends. | Antara (ResLife) | 2026-12-13 |
-| D-008 | Add two reminder emails: a priority date reminder before spring break (T12) and a registration closes soon reminder before Mar 25 (T13). Both are skeletons; staff write the body. | Antara (ResLife) | 2026-12-13 |
-| D-009 | Study abroad intent means the student will not take part in the housing selection process. (Which year it refers to is still to confirm.) | Antara (ResLife) | 2026-12-13 |
+| D-006 | Final 2027–2028 room selection dates (spring 2027) confirmed as shown in Section 2: priority date Mon Mar 15; all registration closes Thu Mar 25, 3:00 PM; random draw order generated Mar 26 – Apr 2; selection start times announced Mon Apr 5; proxy form closes Tue Apr 6, 1:00 PM; Selection Day Wed Apr 7. All 2027. | ResLife project lead | 2026-12-13 |
+| D-007 | The "configuration submitted" email (T02) is sent automatically this cycle by the Power Automate flow (power_automate/08_POWER_AUTOMATE_T02_FLOW.md). Every member gets their own email. If the flow flags a problem, a staff member must approve before emails go out. The assistant itself still never sends. | ResLife project lead | 2026-12-13 |
+| D-008 | Add two reminder emails: a priority date reminder before spring break (T12) and a registration closes soon reminder before Mar 25 (T13). Both are skeletons; staff write the body. | ResLife project lead | 2026-12-13 |
+| D-009 | Study abroad intent means the student will not take part in the housing selection process. (Which year it refers to is still to confirm.) | ResLife project lead | 2026-12-13 |
+| D-010 | The configuration form has a field where the group picks its own anonymized group name (`group_name`). It is logged by the Power Automate flow, shown in T02, T05 and T08, and is the only way a group is identified in anything other students can see. Naming rules are still open (OPEN-E12). | ResLife project lead | 2026-12-14 |
+| D-011 | Some rooms are conditional: offered as a standalone single in Standalone Single Selection; if no one selects one there, it becomes a double for Doubles Selection. Details still open (OPEN-E13). | ResLife project lead | 2026-12-14 |
+| D-012 | Reminders are opt-in. A staff member who wants them gets a daily "what's pending" digest as a Claude scheduled task (runbook R00/R01). No connectors; nothing is sent to students. | ResLife project lead | 2026-12-14 |
 
 ## 2. Cycle dates — 2027–2028 (fill in; leave blank if not decided)
 
@@ -96,8 +99,8 @@ Add one row per answer. Use the ID from 06_OPEN_QUESTIONS.md.
 
 | ID answered | Answer | Decided by | Date |
 |---|---|---|---|
-| OPEN-E2 | Every member gets the confirmation, sent automatically by the Power Automate flow (D-007). | Antara (ResLife) | 2026-12-13 |
-| OPEN-G4 (partly) | Final 2027–2028 dates recorded in Section 2 (D-006). Still open: registration opens, reminder date "X", configuration confirmation window, dust settling dates, Selection Day times (Section 3). | Antara (ResLife) | 2026-12-13 |
+| OPEN-E2 | Every member gets the confirmation, sent automatically by the Power Automate flow (D-007). | ResLife project lead | 2026-12-13 |
+| OPEN-G4 (partly) | Final 2027–2028 dates recorded in Section 2 (D-006). Still open: registration opens, reminder date "X", configuration confirmation window, dust settling dates, Selection Day times (Section 3). | ResLife project lead | 2026-12-13 |
 |  |  |  |  |
 
 ## 7. Step progress (staff update this as each step is finished)
@@ -107,6 +110,7 @@ The assistant uses this table for the NOW step to tell you what is overdue and w
 | Step | Name | Status (Not started / In progress / Done) | Date done | Notes |
 |---|---|---|---|---|
 | S00 | Cycle setup check |  |  |  |
+| R00 | Daily reminders set up (optional; write "Not wanted" if declined) |  |  |  |
 | P1-01 | Housing inventory checklist |  |  |  |
 | P1-02 | Registration materials checklist |  |  |  |
 | P1-03 | Registration-open announcement |  |  |  |

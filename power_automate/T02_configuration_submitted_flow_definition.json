@@ -1,0 +1,521 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "defaultValue": {},
+        "type": "Object"
+      },
+      "$authentication": {
+        "defaultValue": {},
+        "type": "SecureObject"
+      }
+    },
+    "triggers": {
+      "When_a_new_response_is_submitted": {
+        "type": "OpenApiConnectionWebhook",
+        "splitOn": "@triggerOutputs()?['body/value']",
+        "inputs": {
+          "host": {
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_microsoftforms",
+            "connectionName": "shared_microsoftforms",
+            "operationId": "CreateFormWebhook"
+          },
+          "parameters": {
+            "form_id": "REPLACE_FORM_ID"
+          },
+          "authentication": "@parameters('$authentication')"
+        }
+      }
+    },
+    "actions": {
+      "Settings": {
+        "type": "Compose",
+        "runAfter": {},
+        "inputs": {
+          "SHARED_MAILBOX": "REPLACE_SHARED_MAILBOX@olin.edu  (OPEN-G2)",
+          "SENDER_NAME": "REPLACE_SENDER_NAME (OPEN-G2)",
+          "SIGNOFF": "REPLACE_SIGNOFF (OPEN-G2)",
+          "STAFF_REVIEWER": "REPLACE_STAFF_EMAIL@olin.edu",
+          "SUBJECT": "Your room configuration was submitted",
+          "NEXT_STEP_TEXT": "ResLife will review this configuration before it is confirmed. You do not need to do anything right now."
+        }
+      },
+      "Get_response_details": {
+        "type": "OpenApiConnection",
+        "runAfter": {
+          "Settings": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "host": {
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_microsoftforms",
+            "connectionName": "shared_microsoftforms",
+            "operationId": "GetFormResponseById"
+          },
+          "parameters": {
+            "form_id": "REPLACE_FORM_ID",
+            "response_id": "@triggerOutputs()?['body/resourceData/responseId']"
+          },
+          "authentication": "@parameters('$authentication')"
+        }
+      },
+      "Init_already_in_another": {
+        "type": "InitializeVariable",
+        "runAfter": {
+          "Get_response_details": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "variables": [
+            {
+              "name": "AlreadyInAnother",
+              "type": "array",
+              "value": []
+            }
+          ]
+        }
+      },
+      "Init_send_student_email": {
+        "type": "InitializeVariable",
+        "runAfter": {
+          "Init_already_in_another": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "variables": [
+            {
+              "name": "SendStudentEmail",
+              "type": "boolean",
+              "value": true
+            }
+          ]
+        }
+      },
+      "Configuration_ID": {
+        "type": "Compose",
+        "runAfter": {
+          "Init_send_student_email": [
+            "Succeeded"
+          ]
+        },
+        "inputs": "@triggerOutputs()?['body/resourceData/responseId']"
+      },
+      "Room_type": {
+        "type": "Compose",
+        "runAfter": {
+          "Configuration_ID": [
+            "Succeeded"
+          ]
+        },
+        "inputs": "@trim(coalesce(body('Get_response_details')?['rROOM_TYPE'], ''))"
+      },
+      "Group_name": {
+        "type": "Compose",
+        "runAfter": {
+          "Room_type": [
+            "Succeeded"
+          ]
+        },
+        "inputs": "@trim(coalesce(body('Get_response_details')?['rGROUP_NAME'], ''))"
+      },
+      "All_members": {
+        "type": "Compose",
+        "runAfter": {
+          "Group_name": [
+            "Succeeded"
+          ]
+        },
+        "inputs": [
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER1_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER1_EMAIL']}"
+          },
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER2_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER2_EMAIL']}"
+          },
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER3_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER3_EMAIL']}"
+          },
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER4_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER4_EMAIL']}"
+          },
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER5_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER5_EMAIL']}"
+          },
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER6_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER6_EMAIL']}"
+          },
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER7_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER7_EMAIL']}"
+          },
+          {
+            "name": "@{body('Get_response_details')?['rMEMBER8_NAME']}",
+            "email": "@{body('Get_response_details')?['rMEMBER8_EMAIL']}"
+          }
+        ]
+      },
+      "Select_members": {
+        "type": "Select",
+        "runAfter": {
+          "All_members": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@outputs('All_members')",
+          "select": {
+            "name": "@trim(coalesce(item()?['name'], ''))",
+            "email": "@toLower(trim(coalesce(item()?['email'], '')))",
+            "first_name": "@first(split(trim(coalesce(item()?['name'], '')), ' '))",
+            "last_name": "@if(contains(trim(coalesce(item()?['name'], '')), ' '), trim(substring(trim(item()?['name']), indexOf(trim(item()?['name']), ' '))), '')"
+          }
+        }
+      },
+      "Filled_members": {
+        "type": "Query",
+        "runAfter": {
+          "Select_members": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@body('Select_members')",
+          "where": "@not(equals(item()?['email'], ''))"
+        }
+      },
+      "Names_only": {
+        "type": "Select",
+        "runAfter": {
+          "Filled_members": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@body('Filled_members')",
+          "select": "@item()?['name']"
+        }
+      },
+      "Emails_only": {
+        "type": "Select",
+        "runAfter": {
+          "Names_only": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@body('Filled_members')",
+          "select": "@item()?['email']"
+        }
+      },
+      "Member_names": {
+        "type": "Compose",
+        "runAfter": {
+          "Emails_only": [
+            "Succeeded"
+          ]
+        },
+        "inputs": "@join(body('Names_only'), ', ')"
+      },
+      "Room_sizes": {
+        "type": "Compose",
+        "runAfter": {
+          "Member_names": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "double": 2,
+          "triple": 3,
+          "7-person suite": 7,
+          "8-person suite": 8
+        }
+      },
+      "Expected_size": {
+        "type": "Compose",
+        "runAfter": {
+          "Room_sizes": [
+            "Succeeded"
+          ]
+        },
+        "inputs": "@outputs('Room_sizes')?[toLower(outputs('Room_type'))]"
+      },
+      "Member_count": {
+        "type": "Compose",
+        "runAfter": {
+          "Expected_size": [
+            "Succeeded"
+          ]
+        },
+        "inputs": "@length(body('Filled_members'))"
+      },
+      "Check_each_member": {
+        "type": "Foreach",
+        "runAfter": {
+          "Member_count": [
+            "Succeeded"
+          ]
+        },
+        "foreach": "@body('Filled_members')",
+        "runtimeConfiguration": {
+          "concurrency": {
+            "repetitions": 1
+          }
+        },
+        "actions": {
+          "List_rows_for_this_email": {
+            "type": "OpenApiConnection",
+            "runAfter": {},
+            "inputs": {
+              "host": {
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness",
+                "connectionName": "shared_excelonlinebusiness",
+                "operationId": "GetItems"
+              },
+              "parameters": {
+                "source": "me",
+                "drive": "REPLACE_DRIVE_ID",
+                "file": "REPLACE_FILE_ID",
+                "table": "Configurations",
+                "$filter": "email eq '@{replace(items('Check_each_member')?['email'], '''', '''''')}'"
+              },
+              "authentication": "@parameters('$authentication')"
+            }
+          },
+          "If_already_listed": {
+            "type": "If",
+            "runAfter": {
+              "List_rows_for_this_email": [
+                "Succeeded"
+              ]
+            },
+            "expression": {
+              "greater": [
+                "@length(body('List_rows_for_this_email')?['value'])",
+                0
+              ]
+            },
+            "actions": {
+              "Other_config_ids": {
+                "type": "Select",
+                "runAfter": {},
+                "inputs": {
+                  "from": "@body('List_rows_for_this_email')?['value']",
+                  "select": "@item()?['configuration_id']"
+                }
+              },
+              "Append_to_AlreadyInAnother": {
+                "type": "AppendToArrayVariable",
+                "runAfter": {
+                  "Other_config_ids": [
+                    "Succeeded"
+                  ]
+                },
+                "inputs": {
+                  "name": "AlreadyInAnother",
+                  "value": "@concat(items('Check_each_member')?['name'], ' (', items('Check_each_member')?['email'], ') also in configuration ', join(body('Other_config_ids'), ', '))"
+                }
+              }
+            },
+            "else": {
+              "actions": {}
+            }
+          }
+        }
+      },
+      "List_rows_with_this_group_name": {
+        "type": "OpenApiConnection",
+        "runAfter": {
+          "Check_each_member": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "host": {
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness",
+            "connectionName": "shared_excelonlinebusiness",
+            "operationId": "GetItems"
+          },
+          "parameters": {
+            "source": "me",
+            "drive": "REPLACE_DRIVE_ID",
+            "file": "REPLACE_FILE_ID",
+            "table": "Configurations",
+            "$filter": "group_name eq '@{replace(outputs('Group_name'), '''', '''''')}'"
+          },
+          "authentication": "@parameters('$authentication')"
+        }
+      },
+      "Same_name_config_ids": {
+        "type": "Select",
+        "runAfter": {
+          "List_rows_with_this_group_name": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "from": "@body('List_rows_with_this_group_name')?['value']",
+          "select": "@item()?['configuration_id']"
+        }
+      },
+      "Notes_for_staff": {
+        "type": "Compose",
+        "runAfter": {
+          "Same_name_config_ids": [
+            "Succeeded"
+          ]
+        },
+        "inputs": "@trim(concat(if(equals(outputs('Expected_size'), outputs('Member_count')), '', concat('Member count ', string(outputs('Member_count')), ' does not match room type \"', outputs('Room_type'), '\" (expected ', coalesce(string(outputs('Expected_size')), 'unknown'), '). ')), if(less(length(union(body('Emails_only'), body('Emails_only'))), length(body('Emails_only'))), 'The same email is listed twice in this configuration. ', ''), if(greater(length(variables('AlreadyInAnother')), 0), concat('Already in another configuration: ', join(variables('AlreadyInAnother'), '; '), '. '), ''), if(equals(outputs('Group_name'), ''), 'No group name was given. ', if(greater(length(body('List_rows_with_this_group_name')?['value']), 0), concat('Group name \"', outputs('Group_name'), '\" is already used by configuration ', join(union(body('Same_name_config_ids'), body('Same_name_config_ids')), ', '), '. '), ''))))"
+      },
+      "Log_each_member": {
+        "type": "Foreach",
+        "runAfter": {
+          "Notes_for_staff": [
+            "Succeeded"
+          ]
+        },
+        "foreach": "@body('Filled_members')",
+        "actions": {
+          "Add_a_row_into_a_table": {
+            "type": "OpenApiConnection",
+            "runAfter": {},
+            "inputs": {
+              "host": {
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness",
+                "connectionName": "shared_excelonlinebusiness",
+                "operationId": "AddRowV2"
+              },
+              "parameters": {
+                "source": "me",
+                "drive": "REPLACE_DRIVE_ID",
+                "file": "REPLACE_FILE_ID",
+                "table": "Configurations",
+                "item/email": "@items('Log_each_member')?['email']",
+                "item/first_name": "@items('Log_each_member')?['first_name']",
+                "item/last_name": "@items('Log_each_member')?['last_name']",
+                "item/student_id": "",
+                "item/configuration_id": "@{outputs('Configuration_ID')}",
+                "item/group_name": "@outputs('Group_name')",
+                "item/room_type": "@outputs('Room_type')",
+                "item/member_names": "@outputs('Member_names')",
+                "item/notes_for_staff": "@outputs('Notes_for_staff')",
+                "item/submitted_at": "@{body('Get_response_details')?['submitDate']}",
+                "item/submitted_by": "@{body('Get_response_details')?['responder']}"
+              },
+              "authentication": "@parameters('$authentication')"
+            }
+          }
+        }
+      },
+      "If_flagged": {
+        "type": "If",
+        "runAfter": {
+          "Log_each_member": [
+            "Succeeded"
+          ]
+        },
+        "expression": {
+          "not": {
+            "equals": [
+              "@outputs('Notes_for_staff')",
+              ""
+            ]
+          }
+        },
+        "actions": {
+          "Start_and_wait_for_an_approval": {
+            "type": "OpenApiConnectionWebhook",
+            "runAfter": {},
+            "inputs": {
+              "host": {
+                "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
+                "connectionName": "shared_approvals",
+                "operationId": "StartAndWaitForAnApproval"
+              },
+              "parameters": {
+                "approvalType": "Basic",
+                "WebhookApprovalCreationInput/title": "Configuration @{outputs('Configuration_ID')} needs review before students are emailed",
+                "WebhookApprovalCreationInput/assignedTo": "@{outputs('Settings')?['STAFF_REVIEWER']}",
+                "WebhookApprovalCreationInput/details": "**Group name:** @{outputs('Group_name')}\n\n**Room type:** @{outputs('Room_type')}\n\n**Members (@{outputs('Member_count')}):** @{outputs('Member_names')}\n\n**Flags:** @{outputs('Notes_for_staff')}\n\nApprove = send the T02 confirmation to every member now. Reject = send nothing; follow up manually.",
+                "WebhookApprovalCreationInput/enableNotifications": true,
+                "WebhookApprovalCreationInput/enableReassignment": true
+              },
+              "authentication": "@parameters('$authentication')"
+            }
+          },
+          "Set_SendStudentEmail": {
+            "type": "SetVariable",
+            "runAfter": {
+              "Start_and_wait_for_an_approval": [
+                "Succeeded"
+              ]
+            },
+            "inputs": {
+              "name": "SendStudentEmail",
+              "value": "@equals(body('Start_and_wait_for_an_approval')?['outcome'], 'Approve')"
+            }
+          }
+        },
+        "else": {
+          "actions": {}
+        }
+      },
+      "If_send_student_email": {
+        "type": "If",
+        "runAfter": {
+          "If_flagged": [
+            "Succeeded"
+          ]
+        },
+        "expression": {
+          "equals": [
+            "@variables('SendStudentEmail')",
+            true
+          ]
+        },
+        "actions": {
+          "Email_each_member": {
+            "type": "Foreach",
+            "runAfter": {},
+            "foreach": "@body('Filled_members')",
+            "actions": {
+              "Send_an_email_from_a_shared_mailbox_(V2)": {
+                "type": "OpenApiConnection",
+                "runAfter": {},
+                "inputs": {
+                  "host": {
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                    "connectionName": "shared_office365",
+                    "operationId": "SharedMailboxSendEmailV2"
+                  },
+                  "parameters": {
+                    "emailMessage/MailboxAddress": "@{outputs('Settings')?['SHARED_MAILBOX']}",
+                    "emailMessage/To": "@{items('Email_each_member')?['email']}",
+                    "emailMessage/Subject": "@{outputs('Settings')?['SUBJECT']}",
+                    "emailMessage/Body": "<p>Hi @{items('Email_each_member')?['first_name']},</p><p>A @{outputs('Room_type')} configuration that includes you has been submitted. The members of this configuration are: @{outputs('Member_names')}.</p><p>Your group's name: @{outputs('Group_name')}</p><p>@{outputs('Settings')?['NEXT_STEP_TEXT']}</p><p>@{outputs('Settings')?['SIGNOFF']}<br>@{outputs('Settings')?['SENDER_NAME']}</p>",
+                    "emailMessage/Importance": "Normal"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                }
+              }
+            }
+          }
+        },
+        "else": {
+          "actions": {}
+        }
+      }
+    },
+    "outputs": {}
+  }
+}

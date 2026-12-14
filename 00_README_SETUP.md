@@ -23,13 +23,13 @@ This kit sets up a Claude.ai Project that ResLife staff use at each step of Room
 3. Upload files 02–07 as Project knowledge.
 4. Fill in what is still blank in 07_DECISIONS_LOG.md: the remaining dates (the main 2027 dates are already in), the Selection Day schedule, sender name, reply-to and sign-off, and the J1 instructions. Re-upload it.
 5. Start a chat and type **"S00"**. The assistant lists every blank that still needs filling.
-6. Put the key dates from section 2 of the Decisions Log in your own Outlook calendar, with a reminder a few days before each. The Project cannot send you reminders by itself.
+6. **Optional: turn on daily reminders.** At the end of S00 the assistant asks if you want them (or type **"R00"** any time). Say yes and answer three quick questions. It writes a Claude scheduled task for you: click **Schedule** if the app offers it, or go to **Scheduled → New task → Set up manually** and paste it in. Each day you get a short "what's pending" digest in the **Scheduled** section of the Claude app, without opening a chat. No connectors are used and nothing goes to students. Scheduled tasks need a paid Claude plan. Putting the key dates in your own calendar is still a good backup.
 
 ## Day-to-day use
 
 - **"What's next?"** Start a chat with **"NOW"** any time. The assistant lists what is overdue, what is due in the next two weeks, and which files to have ready.
 - **Doing a step:** say the step ID (for example "P2-02") and upload the files it asks for. You get the email draft and the mail-merge spreadsheet back, ready for you to check and send.
-- **After each step:** mark it Done in section 7 of the Decisions Log and re-upload the file, so "NOW" stays accurate.
+- **After each step:** mark it Done in section 7 of the Decisions Log and re-upload the file, so "NOW" stays accurate. If you use daily reminders, type **"R01"** to refresh them so they stop listing finished steps.
 
 ## How the gaps get closed
 

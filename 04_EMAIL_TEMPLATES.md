@@ -9,6 +9,7 @@
 - Every draft shown to staff starts with: **Draft for staff review. Not sent.**
 - Per-recipient fields go in the mail-merge CSV (05_MAIL_MERGE_CSV_LAYOUTS.md). Constant fields (sender, dates, links) are filled into the template text before sending.
 - Never include accommodation, disability, exemption, study abroad, or semester-review information.
+- `{{group_name}}` is the anonymized name the group chose on the configuration form (D-010). In an email to the group's own members it can appear next to their names. In anything other students can see (for example a shared rank or pick-time list), identify groups **only** by `{{group_name}}`, never by member names.
 
 **Date fields for 2027–2028** (from the Decisions Log, D-006). Use exactly these strings:
 
@@ -68,11 +69,14 @@ Hi {{first_name}},
 
 ▶ A {{room_type}} configuration that includes you has been submitted. The members of this configuration are: {{member_names}}.
 
+▶ Your group's name: {{group_name}}
+
 [[Optional: staff-supplied next-step text. Must not state validity rules (MISSING PROCESS 2.7).]]
 
 {{SIGNOFF}}
 {{SENDER_NAME}}
 ```
+Note: the group name line was added with the form's group name field (D-010). It is proposed wording [TO CONFIRM] like the rest of T02 (OPEN-G5). The Power Automate flow sends exactly this text.
 
 ---
 
@@ -119,7 +123,7 @@ Note: Source B calls this a "live update". If ResLife decides it is a shared she
 ```
 Hi {{first_name}},
 
-▶ {{accepting_member_name}} accepted a configuration in another group, so your {{room_type}} configuration ({{configuration_id}}) is now null and void.
+▶ {{accepting_member_name}} accepted a configuration in another group, so your {{room_type}} configuration "{{group_name}}" ({{configuration_id}}) is now null and void.
 
 [[Next steps / new configuration proposal instructions — staff must supply; see OPEN-E7 and T07.]]
 
@@ -171,7 +175,7 @@ Hi {{group_name}},
 {{SIGNOFF}}
 {{SENDER_NAME}}
 ```
-Note: Source B's wording is for suites. For singles, triples, and doubles, staff must confirm whether this template is reused or adapted ([MISSING PROCESS 3.9]).
+Note: Source B's wording is for suites. For singles, triples, and doubles, staff must confirm whether this template is reused or adapted ([MISSING PROCESS 3.9]). `{{group_name}}` is the anonymized name the group chose on the configuration form (D-010); a standalone single has no group, so ask staff what the greeting should be for singles.
 
 ---
 

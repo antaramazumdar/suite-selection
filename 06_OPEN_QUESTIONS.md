@@ -30,6 +30,8 @@ Ordered by when in the cycle the answer is needed. "Blocks" lists runbook steps.
 | OPEN-E9 | What is "J1" in "via [J1 instructions]"? What text or link should replace it? | P3-03 |
 | OPEN-E10 | Priority date reminder (T12): who gets it (every student expected to register, or a defined list), on what date (before spring break), and what should it say is due? | P2-01R |
 | OPEN-E11 | Registration closes soon reminder (T13): who gets it (students not in any configuration, students missing anything, or everyone), on what date, and how many times? | P2-03R |
+| OPEN-E12 | Anonymized group name (D-010): must each name be unique? What is not allowed (real names, offensive words, length)? Who checks names, and what happens to a group whose name is blank, a duplicate, or rejected? Does a group keep its name if its configuration is voided and it proposes a new one? Where exactly is the name shown (shared rank list, pick-time list, Selection Day rosters)? | P2-03, P2-04, P3-02, P3-03 |
+| OPEN-E13 | Conditional rooms (D-011): how are they marked in the inventory file? Are students told in advance which singles are conditional? When a conditional room is not selected in single selection, is it open from the start of Doubles Part One? Can it also be offered in Triples Preferred Pre-Selection? How is the change recorded in the housing system? | P1-01, P4-01, P4-02 |
 
 ## C. Missing processes from the procedures guide (verbatim IDs)
 

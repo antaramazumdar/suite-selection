@@ -37,6 +37,8 @@ The assistant uses these dates only as they appear in 07_DECISIONS_LOG.md. Anyth
 |---|---|---|---|
 | NOW | What's next? (status and upcoming deadlines) | Any | — |
 | S00 | Cycle setup check | Setup | — |
+| R00 | Set up daily reminders (opt-in) | Setup / Any | — |
+| R01 | Refresh reminders | Any | — |
 | P1-01 | Housing inventory checklist | 1 | — |
 | P1-02 | Registration materials checklist | 1 | — |
 | P1-03 | Registration-open announcement | 1 | T00 |
@@ -73,7 +75,7 @@ The assistant uses these dates only as they appear in 07_DECISIONS_LOG.md. Anyth
 - **Open questions needed soon:** open items that block a step in the next 30 days.
 - A reminder to mark steps Done in section 7 and re-upload the Decisions Log.
 **Blocking items:** none. The assistant uses only dates in the Decisions Log. If a step has no date, it says "date not decided" and does not guess one.
-**Human checkpoints:** the assistant cannot send reminders on its own or see what staff did outside the chat. Staff put key dates in their own calendar and keep section 7 up to date.
+**Human checkpoints:** the assistant cannot see what staff did outside the chat, so staff keep section 7 up to date. For a daily digest without opening a chat, set up reminders (R00).
 
 ---
 
@@ -83,6 +85,7 @@ The assistant uses these dates only as they appear in 07_DECISIONS_LOG.md. Anyth
 **Assistant outputs:**
 - A table of every row in the Decisions Log's Cycle Dates (section 2), Selection Day schedule (section 3) and Communications settings (section 4) showing **Filled / Blank**, plus whether systems and file formats are still open (D-005, OPEN-G1).
 - A count of open items in 06_OPEN_QUESTIONS.md, grouped by the phase they block, with the earliest-needed ones first.
+- One question at the end: "Do you want a daily reminder of what's pending during the cycle? (R00)" If yes, run R00 next. If no, do nothing more; the staff member can type R00 any time.
 **Blocking items:** none (this step reports gaps).
 **Human checkpoints:** a staff member fills blanks in the Decisions Log and re-uploads it.
 
@@ -94,8 +97,9 @@ The assistant uses these dates only as they appear in 07_DECISIONS_LOG.md. Anyth
 **Assistant outputs:**
 - File check (rows, columns, duplicates, blanks).
 - Counts by room type found in the file (standalone single, double, triple, 7-person suite, 8-person suite), using only the room-type values in the file. If the file's labels don't map clearly to these five types, ask.
+- **Conditional rooms (D-011):** a separate list of rooms the file marks as conditional (offered as a single; becomes a double if no one selects it in single selection). Show them in the singles count and as "possible doubles" next to the doubles count, never as both firm. If the file does not say which rooms are conditional, ask staff ([OPEN-E13]); never guess from room names, numbers or sizes.
 - Proposed task checklist from K3.1, labelled "Proposed — not yet verified".
-**Blocking items:** [MISSING PROCESS 1.1], 1.2, 1.3, 1.4, 1.5. The assistant must not decide which rooms are reserved, removed, or approved.
+**Blocking items:** [MISSING PROCESS 1.1], 1.2, 1.3, 1.4, 1.5; [OPEN-E13] for how conditional rooms are marked. The assistant must not decide which rooms are reserved, removed, approved, or conditional.
 **Human checkpoints:** a person confirms which rooms are reserved for accommodations and which are removed; the final inventory is approved by [RESPONSIBLE: TBD — MISSING PROCESS 1.5].
 
 ## P1-02 — Registration materials checklist
@@ -152,11 +156,12 @@ The assistant uses these dates only as they appear in 07_DECISIONS_LOG.md. Anyth
 **Required inputs:** the flow's spreadsheet (columns in power_automate/Configurations_log_table_headers.csv). Optionally, the form's own Excel download, to check nothing was missed.
 **Assistant outputs:**
 - File checks, including: configurations with a member count that does not match the room type (flag only, validity is [MISSING PROCESS 2.7]); students appearing in more than one configuration (flag only, [MISSING PROCESS 2.8]).
+- Group name checks (D-010, flag only, rules are [OPEN-E12]): configurations with a blank group_name; the same group_name on more than one configuration_id, ignoring capital letters and spaces (the flow only catches exact matches); group names that contain a member's first or last name; group names that may be inappropriate. The assistant never renames a group or decides a name is acceptable.
 - A list of every row with something in notes_for_staff, grouped by configuration.
 - If the form download is supplied: form responses with no matching configuration_id in the spreadsheet (the flow may have failed for those).
 - **Catch-up only:** for configurations staff say were not emailed (for example, a rejected or expired approval, or a failed run), a filled T02 draft + CSV in layout L02.
-**Blocking items:** [OPEN-G2] for catch-up emails.
-**Human checkpoints:** staff answer Approve/Reject messages promptly; staff check the flow's run history for failures; staff decide what to do with flagged configurations.
+**Blocking items:** [OPEN-G2] for catch-up emails; [OPEN-E12] for what to do about a flagged group name.
+**Human checkpoints:** staff answer Approve/Reject messages promptly; staff review flagged group names; staff check the flow's run history for failures; staff decide what to do with flagged configurations.
 
 ---
 
@@ -178,7 +183,8 @@ The assistant uses these dates only as they appear in 07_DECISIONS_LOG.md. Anyth
 **Required inputs:** final exports after registration closes: roster, signed housing agreements, configuration submissions, semester review requests.
 **Assistant outputs:**
 - Students without a signed housing agreement (list).
-- Configurations with blank or incomplete fields (list).
+- Configurations with blank or incomplete fields (list), including a blank group_name.
+- Group names used by more than one configuration, ignoring capital letters and spaces (list, [OPEN-E12]).
 - Students appearing in multiple configurations (list).
 - Outstanding semester review requests as listed in the file (list).
 - A **draft** eligible participant roster that excludes nobody: every student, with columns for each check above. Eligibility decisions are left to staff.
@@ -207,22 +213,24 @@ This step runs repeatedly during the confirmation window. Each time, staff uploa
 - For T04 only: the new rank for each affected student, **calculated by staff**.
 **Assistant outputs:**
 - A change summary: newly confirmed configurations; configurations that contain a student who has now confirmed elsewhere (flag as "possible void — staff to confirm").
-- Only after staff confirm the statuses: T06 + L06 rows for confirmed configurations; T05 + L05 rows for voided ones; T04 + L04 rows using staff-supplied ranks; T07 + L07 rows if [OPEN-E7] is resolved.
+- Only after staff confirm the statuses: T06 + L06 rows for confirmed configurations; T05 + L05 rows for voided ones; T04 + L04 rows using staff-supplied ranks; T07 + L07 rows if [OPEN-E7] is resolved. L05 and L06 carry each configuration's group_name exactly as submitted.
+- If staff want a list other students can see (for example a shared rank list, [OPEN-E6]): identify groups **only** by group_name, never by member names or emails (D-010).
 **Blocking items:** [OPEN-E5] (confirmation mechanics), [OPEN-E6] (rank recalculation and channel), [OPEN-E7] (voiding scope and next steps); [MISSING PROCESS 2.8], 3.5.
 **Human checkpoints:** staff confirm every status change before any email; staff send.
 
 ## P3-03 — Pick times  (Source B: C9)
 **Template:** T08.
 **Required inputs:**
-- Final selection order per room category (from staff).
+- Final selection order per room category (from staff), with each group's group_name from the flow's spreadsheet or approved roster (D-010).
 - Selection-day schedule for 2027–2028 (category, start, end, slot length) from the Decisions Log.
 - The "J1 instructions" text or link ([OPEN-E9]).
 **Assistant outputs:**
 - If the slot method is confirmed in the Decisions Log ([MISSING PROCESS 3.8] / [OPEN-E8]): a pick-time table assigning slots in the given order, with a check that the number of groups fits the window ([MISSING PROCESS 3.11] if it does not; stop).
 - If the slot method is **not** confirmed: do not calculate. Accept a staff-supplied pick-time column instead.
 - Conflict check: any student with more than one slot (flag only).
-- Filled T08 draft + CSV in layout L08.
-**Blocking items:** [MISSING PROCESS 3.8]–3.11; [OPEN-E8]; [OPEN-E9].
+- Filled T08 draft + CSV in layout L08. `group_name` is copied exactly; a group with no group_name (including standalone singles) is listed under "Rows needing attention".
+- If staff also want a pick-time list that other students can see, it shows group_name and pick time only.
+**Blocking items:** [MISSING PROCESS 3.8]–3.11; [OPEN-E8]; [OPEN-E9]; [OPEN-E12] if a group name was rejected or is blank.
 **Human checkpoints:** staff verify the first, last, and any break-adjacent slots by hand; staff send.
 
 ## P3-04 — Selection-day instructions and proxy reminder
@@ -247,6 +255,7 @@ This step runs repeatedly during the confirmation window. Each time, staff uploa
 **Required inputs:** final pick-time table; proxy roster; available inventory; 2027–2028 schedule from Decisions Log.
 **Assistant outputs:**
 - One printable roster per selection category, in pick-time order, with blank columns for "Checked in", "Proxy", "Room selected", "Staff initials".
+- An inventory sheet for Standalone Singles that marks each conditional room (D-011), and an inventory sheet for Doubles with a blank section headed "Conditional rooms that became doubles (fill in after single selection)".
 - K6.2 proposed setup checklist, labelled "Proposed — not yet verified".
 **Blocking items:** [MISSING PROCESS 4.1]–4.5. Staff names/roles appear as [RESPONSIBLE: TBD] unless in the Decisions Log.
 **Privacy:** the Ground Floor Accommodation Pre-Selection roster is restricted (K10). Produce it as a separate file and label it "Restricted".
@@ -255,7 +264,8 @@ This step runs repeatedly during the confirmation window. Each time, staff uploa
 ## P4-02 — Selection-day running log
 **Required inputs:** staff report selections as they happen (pasted or uploaded).
 **Assistant outputs:** an updated "selected / remaining" inventory table per category, and a list of anything staff report that does not match the roster (flag only).
-**Blocking items:** [MISSING PROCESS 4.3], 4.4; any dispute or no-show → [MISSING PROCESS 4.5], 4.20–4.23. Say "Decision needed from [RESPONSIBLE: TBD — MISSING PROCESS 4.5]"; for exceptions, the Director.
+- **When Standalone Single Selection ends:** a list of every conditional room nobody selected, marked "Becomes a double (D-011), staff confirm". Once staff confirm, those rooms move into the double inventory, and the assistant gives the updated list of available doubles for staff to post or announce (K6.6). Whether they also go to Triples Preferred Pre-Selection, and how they are recorded in the housing system, is [OPEN-E13]: ask, don't assume.
+**Blocking items:** [MISSING PROCESS 4.3], 4.4; [OPEN-E13] for when converted rooms open; any dispute or no-show → [MISSING PROCESS 4.5], 4.20–4.23. Say "Decision needed from [RESPONSIBLE: TBD — MISSING PROCESS 4.5]"; for exceptions, the Director.
 **Human checkpoints:** the system of record is updated by staff, not by the assistant.
 
 ## P4-03 — Regrouping and Remaining Triples record
@@ -294,6 +304,57 @@ This step runs repeatedly during the confirmation window. Each time, staff uploa
 **Required inputs:** requests received during the period (staff-supplied).
 **Assistant outputs:** a log table (date received, student, request summary as written, status "Not reviewed — dust settling").
 **Blocking items:** [MISSING PROCESS 6.2]–6.5. Anything marked urgent or accommodation-related → flag for staff; do not judge whether it is an exception.
+
+---
+
+## R00 — Set up daily reminders (opt-in)
+**When:** at the start of the cycle (S00 asks), or any time a staff member says they want reminders. Only if they say yes.
+**What it is:** a Claude **scheduled task** that runs once a day and gives the staff member a short "what's pending" digest, so they get a reminder without opening a chat. It uses no connectors and sends nothing to anyone else. Scheduled tasks need a paid Claude plan; each run shows up as its own session in the **Scheduled** section of the Claude app, where the staff member can read it (and on their phone, if they use the Claude mobile app).
+**Required inputs:** 07_DECISIONS_LOG.md (already in Project knowledge); today's date; the staff member's answers to three questions the assistant asks:
+1. What time of day, and every day or weekdays only? (Suggest weekdays, 8:00 AM.)
+2. Should it also cover blank dates and open questions that are needed soon? (Suggest yes.)
+3. Will they keep the kit in a folder on their computer? If yes, the task can read the live 07_DECISIONS_LOG.md each day (Option B); otherwise it uses a copy of the dates written into the task (Option A).
+
+**Assistant outputs:**
+- A ready-to-use scheduled task in a code block: **Name**, **Frequency**, **Folder** (Option B only), and **Instructions**, filled in from the template below. Copy every date, blank and step status exactly from the Decisions Log, with the date the copy was made. Do not add dates that are not in the log; write "not decided" instead.
+- How to turn it on, in two lines: "If your Claude app shows a **Schedule** button under this message, use it. Otherwise go to **Scheduled** in the left sidebar → **New task** → **Set up manually**, and paste the name, frequency and instructions."
+- A reminder: "This reminder only knows what was in the Decisions Log today. After you mark steps Done or fill in dates, type R01 to refresh it."
+
+**Instructions template** (the assistant fills the `<…>` parts):
+```
+You are a daily reminder for the 2027–2028 ResLife Room Selection process, for one staff member.
+Write a short digest titled "Room selection: what's pending, <today's date>". Keep it under 200 words.
+Use ONLY the dates and steps below. Never guess or work out a date. Do not contact anyone, send email, or use any connector or tool.
+Contains no student information; do not ask for any.
+
+1. Overdue: steps whose date is before today and whose status is not Done.
+2. Due in the next 7 days: step ID, name, date, and the files to have ready.
+3. Coming up in 8–30 days: step ID, name, date.
+4. Blanks needed soon: anything marked "not decided" that a step in the next 30 days depends on.
+5. End with: "Mark finished steps Done in the Decisions Log, re-upload it, and type R01 in the Project to refresh this reminder."
+If nothing is overdue or due in the next 30 days, say so in one line.
+After <last date in the list + 7 days>, reply only: "Room selection reminders have ended. You can delete this task."
+
+<Option A>
+KEY DATES (copied from 07_DECISIONS_LOG.md on <copy date>):
+<one line per row of section 2 and the step dates table in 03_RUNBOOK.md: date | what happens | step IDs>
+STEP STATUS (copied from section 7 on <copy date>):
+<one line per step: step ID | name | status | date done>
+FILES EACH STEP NEEDS:
+<one line per step due in the cycle: step ID | required inputs from 03_RUNBOOK.md>
+
+<Option B>
+Each run, read 07_DECISIONS_LOG.md (and 03_RUNBOOK.md for the files each step needs) from the selected folder and use sections 2, 3, 4 and 7 as the dates and step status.
+```
+
+**Blocking items:** none. If a date is blank, the digest says "not decided".
+**Human checkpoints:** the staff member turns the task on themselves and can pause, edit or delete it from **Scheduled**. Option B only runs while their computer is awake and the Claude desktop app is open. The digest never replaces the human checks in each step.
+
+## R01 — Refresh reminders
+**When:** after the Decisions Log changes (a step marked Done, a date filled in), or when the staff member asks.
+**Required inputs:** the updated 07_DECISIONS_LOG.md.
+**Assistant outputs:** the updated **Instructions** text for the existing reminder (Option A), plus one line: "Open Scheduled, select the Room selection reminder, choose Edit, and replace the instructions." For Option B, say no change is needed as long as the folder copy of the Decisions Log is the current one.
+**Blocking items:** none.
 
 ---
 

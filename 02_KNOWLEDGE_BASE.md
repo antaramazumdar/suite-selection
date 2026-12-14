@@ -29,6 +29,7 @@ Nothing in this file was added from outside those sources. Where a source is sil
 - K0.4 The **Director of Residence Life** decides exceptions.
 - K0.5 Which systems and file formats are used (housing portal, forms, spreadsheets) is not yet known. **[OPEN-G1]**
 - K0.6 The "configuration submitted" email (T02) is sent automatically by a Power Automate flow that staff set up, not by this assistant (D-007). The assistant still never sends anything.
+- K0.7 Reminders are opt-in (D-012). If a staff member asks, the assistant writes a Claude scheduled task that gives that staff member a daily "what's pending" digest (runbook R00). It uses no connectors and reaches only the staff member who set it up, never students. The digest is built from the Decisions Log, so it is only as current as the copy it was made from (refresh with R01).
 
 ---
 
@@ -47,6 +48,8 @@ Source A is intended for Residence Life staff and other campus partners responsi
 Source A status: "Draft — missing procedures must be resolved before this guide is used as the authoritative internal operations manual."
 
 Room types named in Source A: standalone singles, doubles, triples, 7-person suites, 8-person suites.
+
+**Conditional rooms (confirmed by ResLife, D-011):** some rooms are offered as standalone singles during Standalone Single Selection. If no one selects such a room there, it becomes a double and is part of the double inventory for Doubles Selection. Details are in K6.6. This is not in Source A; it comes from ResLife.
 
 ---
 
@@ -92,6 +95,8 @@ Missing processes (verbatim):
 - [MISSING PROCESS 1.3] What is the process for removing rooms from general selection due to facilities, staffing, or operational needs?
 - [MISSING PROCESS 1.4] How are housing projections and expected occupancy calculated?
 - [MISSING PROCESS 1.5] Who approves the final room inventory before registration opens?
+
+Conditional rooms (D-011): the inventory has to show which rooms are conditional (single first, double if not selected), because they count toward singles and, possibly, doubles. How they are marked in the inventory file is **[OPEN-E13]**.
 
 ### K3.2 Prepare registration materials (§2.2)
 Proposed Internal Tasks **[TO CONFIRM]**:
@@ -164,6 +169,16 @@ Missing processes (verbatim):
 - [MISSING PROCESS 2.10] Who has authority to approve late submissions or make exceptions after registration closes?
 
 > Partial answer known: ResLife has confirmed the **Director of Residence Life** decides exceptions (K0.4). Whether this also covers *late submissions after registration closes* under 2.10 is not separately confirmed — treat any late submission as an exception for the Director.
+
+### K4.3 Anonymized group name on the configuration form (D-010)
+Confirmed by ResLife: the configuration form has a field where the group picks its own **anonymized group name**. It is stored as `group_name` in the flow's spreadsheet and the mail-merge files.
+
+What this kit does with it:
+- The group's own members see it next to their names (T02, T05, T08).
+- Anything other students can see (for example a shared rank list, if that is how live rank updates work, [OPEN-E6]) identifies a group **only** by its group_name, never by member names.
+- The Power Automate flow flags a blank name and a name already used by another configuration (exact spelling). The assistant also flags duplicates that differ only in capital letters or spaces, and names that contain a member's name or look inappropriate. All of these are flags for staff, not decisions.
+
+Still unknown **[OPEN-E12]**: whether names must be unique; what is not allowed; who checks names and what happens to a group whose name is rejected; whether a group keeps its name if its configuration is voided and it proposes a new one; where exactly the name is shown.
 
 ---
 
@@ -324,6 +339,8 @@ Missing processes (verbatim):
 
 Stated rationale (confirmed): single selection occurs after suite selection to allow friends to coordinate their selections and intentionally build community.
 
+**Conditional rooms (confirmed by ResLife, D-011):** some of the rooms offered in Standalone Single Selection are conditional. If no one selects a conditional room during single selection, it **becomes a double** and joins the double inventory for Doubles Selection. So the number of doubles is not final until single selection ends, which is why the proposed task "Communicate available doubles after single selection concludes" matters. Still unknown **[OPEN-E13]**: how conditional rooms are marked in the inventory; whether students are told in advance which singles are conditional; whether a room that becomes a double is open from the start of Doubles Part One; whether it can also be offered in Triples Preferred Pre-Selection (which comes before doubles); and how the change is recorded in the housing system.
+
 Proposed Internal Tasks **[TO CONFIRM]**:
 - Verify standalone single eligibility and draw order.
 - Confirm which standalone singles are available for general selection.
@@ -355,6 +372,8 @@ Missing processes (verbatim):
 
 ### K6.8 Doubles Selection (§5.8)
 2026–2027: Part One 5:00–6:30 PM; Dinner Break 6:30–7:00 PM; Part Two 7:00–8:00 PM; 3-minute slots.
+
+Double inventory = the doubles plus any conditional rooms nobody selected in Standalone Single Selection (D-011, K6.6).
 
 Proposed Internal Tasks **[TO CONFIRM]**:
 - Verify eligible double configurations.
@@ -523,11 +542,11 @@ Source B lists these student-facing steps in this order. Wording in quotes is Re
 | C2 | Submit configurations | "Email confirmation of configuration submitted – notification to parties" | T02 | When a configuration is submitted, every member is notified by their own email, sent automatically by the Power Automate flow (D-007). | Subject and next-step line still to approve **[OPEN-G5]**. Validity criteria are [MISSING PROCESS 2.7]. |
 | C3 | Get your draw order and confirmation of type | "Email: Points stated including triple nudge" and "Your draw order for 7-person suite is X, your draw order for triple is, Y, your draw order for double is Z." | T03 | Students receive their draw order, stated separately for each room type, and a confirmation of type. The email states "points" and includes a "triple nudge". | What "points" are and how they are calculated; what the "triple nudge" is and how it adjusts points **[OPEN-E3]**; what "confirmation of type" means **[OPEN-E4]**; whether draw order is per person or per group [MISSING PROCESS 3.2], [MISSING PROCESS 3.3]; method [MISSING PROCESS 3.1]. |
 | C4 | Confirm configurations | (step heading only) | T06 | Students/groups confirm a configuration. | Mechanics of confirming (first come, first served or otherwise), the deadline, and how confirmation is recorded. **[OPEN-E5]** |
-| C5 | Confirm configurations — live update | "Live update: Hey, someone accepted a spot in a suite, your rank is now X" | T04 | When someone accepts a spot in a suite, other affected students are told their new rank. | How rank is recalculated; who is "affected"; whether the update is an email, a shared sheet, or something else. **[OPEN-E6]** Relates to [MISSING PROCESS 3.5]. |
+| C5 | Confirm configurations — live update | "Live update: Hey, someone accepted a spot in a suite, your rank is now X" | T04 | When someone accepts a spot in a suite, other affected students are told their new rank. If this is a shared list, groups appear only by their anonymized group name (D-010). | How rank is recalculated; who is "affected"; whether the update is an email, a shared sheet, or something else. **[OPEN-E6]** Relates to [MISSING PROCESS 3.5]. |
 | C6 | Confirm configurations — void | "Email: Hello, X person accepted a configuration in another group, X configuration is now null and void." | T05 | If a member accepts a configuration in another group, the configuration they left becomes null and void, and its members are told. | Whether all of a student's other configurations are voided at once; what members of a voided configuration can do next. **[OPEN-E7]** Relates to [MISSING PROCESS 2.8], [MISSING PROCESS 3.5]. |
 | C7 | Confirm configurations — locked | "Automate email: Thank you for confirming your suite configuration with A, B, C, D, E, F, G people. Please do not submit any more configurations as this is confirmed and locked in!" | T06 | Confirmed suite configurations are told the configuration is confirmed and locked in, and that they must not submit more configurations. | "Automate" — in this kit, "automate" means the assistant produces the mail-merge file; it never sends (K0.3). Whether this applies to doubles and triples too. **[OPEN-E5]** |
 | C8 | New branch: new configuration proposal | "New branch: New configuration proposal" | T07 | After a configuration is voided, there is a path to a new configuration proposal. | Who may propose, the deadline, and whether an email is sent. **[OPEN-E7]** |
-| C9 | Pick times and selection | "Hi [group], your pick time for your X person suite is at X:XX via [J1 instructions]." | T08 | Each group is told its pick time for its suite. | How pick times are calculated [MISSING PROCESS 3.8] and **[OPEN-E8]**; what "J1 instructions" refers to **[OPEN-E9]**; whether the same email is used for singles, triples, doubles [MISSING PROCESS 3.9]. |
+| C9 | Pick times and selection | "Hi [group], your pick time for your X person suite is at X:XX via [J1 instructions]." | T08 | Each group is told its pick time for its suite. "[group]" is the anonymized group name chosen on the form (D-010). | How pick times are calculated [MISSING PROCESS 3.8] and **[OPEN-E8]**; what "J1 instructions" refers to **[OPEN-E9]**; whether the same email is used for singles, triples, doubles [MISSING PROCESS 3.9]. |
 
 ### Communications mentioned in Source A but not in Source B
 Source A mentions these communications; no wording is given, so the templates are skeletons requiring staff-supplied content:
